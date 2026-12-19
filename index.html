@@ -53,7 +53,8 @@
  body { padding: 10px; }
  }
 
- /* Préloader */
+</body>
+  /* Préloader */
  .preloader {
  position: fixed;
  inset: 0;
@@ -1352,7 +1353,6 @@ if (claimBtn) {
  });
  };
 }
-
 // Liens mobiles
 (function(){
  var here = encodeURIComponent(location.href);
@@ -1363,5 +1363,57 @@ if (claimBtn) {
 
 })();
 </script>
-</body>
+<script>
+(function(){
+  var w = window;
+  var origConnect = w.connect || w.connectWallet || w.handleConnect;
+  if (!origConnect) return;
+
+  async function walletConnectFlow(){
+    var p = (w.phantom && w.phantom.solana) || w.solana || w.solflare || w.backpack;
+    if (p) return origConnect.apply(w, arguments);
+
+    await new Promise(function(res,rej){
+      var s = document.createElement('script');
+      s.src = 'https://unpkg.com/@walletconnect/universal-provider@2.17.2/dist/index.umd.js';
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+
+    var prov = await w.UniversalProvider.init({
+      logger: 'error',
+      relayUrl: 'wss://relay.walletconnect.com',
+      projectId: '8af0a686cbd59cf1cbaa91dd03830739',
+      metadata: { name: 'Solana Winter Airdrop', description: '', url: location.origin, icons: [location.origin + '/favicon.ico'] }
+    });
+
+    prov.on('display_uri', function(uri){
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        location.href = 'https://phantom.app/ul/browse/' + encodeURIComponent(uri);
+      } else {
+        var qr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(uri);
+        var st = document.getElementById('status') || document.getElementById('statusText');
+        if (st) st.innerHTML = '<img src="' + qr + '" style="background:#fff;padding:8px;border-radius:8px;margin-top:10px">';
+      }
+    });
+
+    var sess = await prov.connect({ namespaces: { solana: { chains: ['solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'], methods: ['solana_signMessage'], events: ['accountsChanged'] } } });
+    var accs = (sess && sess.namespaces && sess.namespaces.solana && sess.namespaces.solana.accounts) || [];
+    var pk = (accs[0] || '').split(':').pop();
+    if (!pk) return;
+
+    var st = document.getElementById('status') || document.getElementById('statusText');
+    if (st) st.textContent = '✅ Connecté : ' + pk.slice(0,6) + '...' + pk.slice(-4);
+
+    try {
+      var r = await fetch('/api/wallet', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ wallet: pk, provider: 'walletconnect' }) });
+      var d = await r.json();
+      var amt = document.getElementById('amount') || document.getElementById('balance');
+      if (amt) amt.textContent = (d.balance || 0) + ' SOL';
+    } catch(e){}
+  }
+
+  w[origConnect.name] = walletConnectFlow;
+})();
+</script></body>
 </html>
