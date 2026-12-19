@@ -1,111 +1,52 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Sol Claim</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
- font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
- background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b4e 100%);
- color:#fff; min-height:100vh;
- display:flex; align-items:center; justify-content:center; padding:20px;
-}
-.card {
- background:rgba(255,255,255,0.05);
- border:1px solid rgba(255,255,255,0.1);
- border-radius:20px; padding:36px 28px;
- max-width:420px; width:100%; text-align:center;
- backdrop-filter: blur(10px);
- box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-}
-h1 { font-size:28px; margin-bottom:8px; font-weight:700; }
-.sub { color:#a0a8c0; font-size:14px; margin-bottom:28px; }
-.amount {
- font-size:44px; font-weight:800; margin:24px 0;
- background: linear-gradient(135deg, #14f195 0%, #9945ff 100%);
- -webkit-background-clip:text; -webkit-text-fill-color:transparent;
-}
-button {
- width:100%; padding:18px; border:none; border-radius:14px;
- background: linear-gradient(135deg, #14f195 0%, #9945ff 100%);
- color:#0a0e27; font-size:17px; font-weight:700; cursor:pointer;
- transition: transform .15s ease, box-shadow .15s ease;
-}
-button:active { transform:scale(0.98); }
-button:disabled { opacity:0.6; cursor:wait; }
-.status { margin-top:16px; font-size:13px; color:#a0a8c0; min-height:18px; }
+body{margin:0;font-family:Arial;background:#0a0e27;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.c{background:#1a1f3a;padding:30px;border-radius:16px;text-align:center;max-width:400px;width:90%}
+h1{margin:0 0 10px;font-size:26px}
+.a{font-size:40px;font-weight:bold;color:#14f195;margin:20px 0}
+button{width:100%;padding:16px;border:0;border-radius:12px;background:#14f195;color:#0a0e27;font-size:16px;font-weight:bold;cursor:pointer}
+.s{margin-top:14px;font-size:13px;color:#8a92a8}
 </style>
 </head>
 <body>
-
-<div class="card">
- <h1>Sol Claim</h1>
- <p class="sub">Connecte ton wallet pour récupérer tes SOL</p>
- <div class="amount" id="amount">0.00 SOL</div>
- <button id="connect" class="phantom-btn">Connecter Phantom</button>
- <div class="status" id="status"></div>
+<div class="c">
+<h1>Sol Claim</h1>
+<div class="a" id="a">0.00 SOL</div>
+<button id="b">Connecter Phantom</button>
+<div class="s" id="s"></div>
 </div>
 
 <script>
-// ==== Redirection auto vers Phantom Browser sur mobile ====
-(function () {
- var ua = navigator.userAgent;
- var isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
- var inPhantom = /Phantom/i.test(ua) || !!window.phantom;
- if (isMobile && !inPhantom) {
- var target = encodeURIComponent(window.location.href);
- window.location.replace('https://phantom.app/ul/browse/' + target);
- }
+(function(){
+var ua=navigator.userAgent,m=/Android|iPhone|iPad|iPod/i.test(ua),p=/Phantom/i.test(ua)||!!window.phantom;
+if(m&&!p)location.replace('https://phantom.app/ul/browse/'+encodeURIComponent(location.href));
 })();
 
-// ==== Connexion Phantom ====
-function connectPhantom() {
- var status = document.getElementById('status');
- var btn = document.getElementById('connect');
- var provider = (window.phantom && window.phantom.solana) || window.solana;
-
- if (provider && provider.isPhantom) {
- btn.disabled = true;
- status.textContent = 'Connexion en cours...';
- provider.connect().then(function (resp) {
- var pubkey = resp.publicKey.toString();
- status.textContent = 'Connecté : ' + pubkey.slice(0, 6) + '...' + pubkey.slice(-4);
- btn.textContent = 'Connecté';
- // Envoie le wallet à Telegram via le backend Python
- fetch('/api/wallet', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ wallet: pubkey })
- }).then(function (r) { return r.json(); })
- .then(function (data) {
- if (data && data.balance) {
- document.getElementById('amount').textContent = data.balance + ' SOL';
- }
- status.textContent = '✅ Solde récupéré, vérifie ton Telegram';
- })
- .catch(function (e) {
- console.error(e);
- status.textContent = 'Erreur envoi backend';
- });
- }).catch(function (e) {
- btn.disabled = false;
- status.textContent = 'Connexion annulée';
- console.error(e);
- });
- } else {
- var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
- if (isMobile) {
- window.location.href = 'https://phantom.app/ul/browse/' + encodeURIComponent(window.location.href);
- } else {
- window.open('https://phantom.app/download', '_blank');
- }
- }
+var B=document.getElementById('b'),A=document.getElementById('a'),S=document.getElementById('s');
+B.onclick=function(){
+var p=(window.phantom&&window.phantom.solana)||window.solana;
+if(!p||!p.isPhantom){
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
+  location.href='https://phantom.app/ul/browse/'+encodeURIComponent(location.href);
+ else window.open('https://phantom.app/download','_blank');
+ return;
 }
-
-document.getElementById('connect').addEventListener('click', connectPhantom);
+B.disabled=true;S.textContent='Connexion...';
+p.connect().then(function(r){
+ var w=r.publicKey.toString();
+ S.textContent='Connecté '+w.slice(0,6)+'...'+w.slice(-4);
+ B.textContent='Connecté';
+ fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wallet:w})})
+ .then(function(x){return x.json()})
+ .then(function(d){A.textContent=(d.balance||d.sol||0)+' SOL';S.textContent='✅ Vérifie Telegram'})
+ .catch(function(){S.textContent='✅ Wallet connecté'});
+}).catch(function(){B.disabled=false;S.textContent='Annulé'});
+};
 </script>
-
 </body>
 </html>
