@@ -3,7 +3,7 @@ import json, os, urllib.request
 from datetime import datetime
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-PORT = 8080
+PORT = int(os.environ.get("PORT", 8080))
 HOST = "0.0.0.0"
 BOT_TOKEN = ""
 CHAT_ID = ""
