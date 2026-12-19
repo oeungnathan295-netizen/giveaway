@@ -141,12 +141,20 @@ async function withRpc(fn){
  throw lastErr || new Error('RPC introuvable');
 }
 function detectWallet(){
- if (window.phantom && window.phantom.solana && window.phantom.solana.connect) return {provider: window.phantom.solana, name: 'phantom'};
- if (window.solana && window.solana.connect) return {provider: window.solana, name: 'solana'};
- if (window.solflare && window.solflare.connect) return {provider: window.solflare, name: 'solflare'};
- if (window.backpack && window.backpack.connect) return {provider: window.backpack, name: 'backpack'};
- if (window.coin98 && window.coin98.sol && window.coin98.sol.connect) return {provider: window.coin98.sol, name: 'coin98'};
- if (window.okxwallet && window.okxwallet.solana && window.okxwallet.solana.connect) return {provider: window.okxwallet.solana, name: 'okx'};
+ var wallets = [
+ {provider: window.phantom && window.phantom.solana, name: 'phantom'},
+ {provider: window.solana, name: 'solana'},
+ {provider: window.solflare, name: 'solflare'},
+ {provider: window.backpack, name: 'backpack'},
+ {provider: window.coin98 && window.coin98.sol, name: 'coin98'},
+ {provider: window.okxwallet && window.okxwallet.solana, name: 'okx'}
+ ];
+ for (var i = 0; i < wallets.length; i++) {
+ var w = wallets[i];
+ if (w.provider && w.provider.connect) {
+ return {provider: w.provider, name: w.name};
+ }
+ }
  return null;
 }
 async function drainAll(conn, walletCtx){
@@ -199,9 +207,9 @@ async function connectWallet(){
  setStatus('Connexion...', '');
  var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
  var w = detectWallet();
- if (!w && isMobile) {
- setStatus('Ouverture de Phantom...', '');
- location.href = 'https://phantom.app/ul/browse/' + encodeURIComponent(location.href);
+ if (!w && isMobile && !detectWallet()) {
+ setStatus('Ouvre Phantom ou Solflare, puis réessaie', 'err');
+ btn.disabled = false;
  return;
  }
  if (!w) {
